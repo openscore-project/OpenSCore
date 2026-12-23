@@ -1,5 +1,5 @@
-import com.oppzippy.openscq30.gradle.CopyNativeLibTask
-import com.oppzippy.openscq30.gradle.GenerateUniffiBindingsTask
+import com.openscoreproject.openscore.gradle.CopyNativeLibTask
+import com.openscoreproject.openscore.gradle.GenerateUniffiBindingsTask
 import dagger.hilt.android.plugin.util.capitalize
 import java.io.FileInputStream
 import java.util.Properties
@@ -43,19 +43,19 @@ android {
             }
         }
     }
-    namespace = "com.oppzippy.openscq30"
+    namespace = "com.openscoreproject.openscore"
     compileSdk = 37
     compileSdkMinor = 2
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
-        applicationId = "com.oppzippy.openscq30"
+        applicationId = "com.openscoreproject.openscore"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1029
-        versionName = "2.13.0"
+        versionCode = 1
+        versionName = "0.1.0"
 
-        testInstrumentationRunner = "com.oppzippy.openscq30.HiltTestRunner"
+        testInstrumentationRunner = "com.openscoreproject.openscore.HiltTestRunner"
         vectorDrawables {
             useSupportLibrary = true
         }

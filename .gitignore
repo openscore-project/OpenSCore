@@ -10,3 +10,7 @@
 .vscode
 .cargo
 .DS_Store
+
+/release.keystore
+*.keystore
+release-signing.txt

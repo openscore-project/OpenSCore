@@ -1,105 +1,75 @@
-## About
+# OpenSCore
 
-OpenSCQ30 is free software for controlling settings for Soundcore headphones and earbuds. It was originally intended for the Soundcore Life Q30, after which the project was named, but a range of devices are now supported.
+OpenSCore is a free, open-source Android app for controlling Soundcore earbuds and headphones, with a UI inspired by the official Soundcore app.
 
-### Supported Platforms
+**OpenSCore is not affiliated with, endorsed by, or sponsored by Soundcore or Anker Innovations.** "Soundcore" is a trademark of its respective owner and is used here only to describe device compatibility. See [Legal](#legal) below.
 
-[x] Windows - Ready  
-[x] Linux - Ready  
-[x] Android - Ready  
-[ ] MacOS - Beta
+## Features
 
-### Supported Devices
+- Soundcore-style device home with battery, equalizer, controls and quick toggles
+- Equalizer presets with gradient preset cards and a live EQ curve
+- Per-earbud tap control configuration
+- Works with the same devices as the upstream project
 
-If there's a device not in this list that you want to see supported, check if there's an issue for it, and give the issue for it a 👍 so that I can sort by reactions and prioritize. Otherwise, please open an issue to request support for the device.
+## Install
 
-| Model  | Name                         |
-| ------ | ---------------------------- |
-| A3004  | Soundcore Q20I               |
-| A3005  | Soundcore Q11i               |
-| A3027  | Soundcore Life Q35           |
-| A3028  | Soundcore Q30 / Life Q30     |
-| A3029  | Soundcore Life Tune          |
-| A3030  | Soundcore Life Tune Pro      |
-| A3031  | Soundcore Vortex             |
-| A3033  | Soundcore Life 2 Neo         |
-| A3035  | Soundcore Space One          |
-| A3040  | Soundcore Space Q45          |
-| A3062  | Soundcore Space One Pro      |
-| A3116  | Soundcore Motion+            |
-| A3330  | Soundcore C30i               |
-| A3388  | Soundcore AeroClip           |
-| A3876  | Soundcore V20i               |
-| A3909  | Soundcore Liberty 2 Pro      |
-| A3926  | Soundcore Life Dot 2S        |
-| A3930  | Soundcore Liberty 2 Pro+     |
-| A3931  | Soundcore Life Dot 2 NC      |
-| A3933  | Soundcore Life Note 3        |
-| A3935  | Soundcore Life A2 NC         |
-| A3936  | Soundcore Space A40          |
-| A3939  | Soundcore Life P3            |
-| A3944  | Soundcore Life P2 Mini       |
-| A3945  | Soundcore Life Note 3S       |
-| A3947  | Soundcore Liberty 4 NC       |
-| A3948  | Soundcore A20i               |
-| A3949  | Soundcore P20i / P25i / R50i |
-| A3951  | Soundcore Liberty Air 2 Pro  |
-| A3952  | Soundcore Liberty 3 Pro      |
-| A3953  | Soundcore Liberty 4          |
-| A3954  | Soundcore Liberty 4 Pro      |
-| A3955  | Soundcore P40i               |
-| A3957  | Soundcore Liberty 5          |
-| A3959  | Soundcore P30i / R50i NC     |
-| A3968  | Soundcore Sport X20          |
-| D1101  | Soundcore C50i               |
-| D1202  | Soundcore P31i               |
-| D1202C | Soundcore R60i NC            |
-| D1301  | Soundcore Sleep A30          |
-| D1402  | Soundcore Space 2            |
+Download the APK from the [latest GitHub release](https://github.com/openscore-project/OpenSCore/releases/latest) (arm64-v8a) and install it directly.
 
-## Installing
+### Obtainium
 
-See [GitHub Releases](https://github.com/Oppzippy/OpenSCQ30/releases). All files are signed with [my GPG key](https://kylescheuing.com/publickey.txt).
+OpenSCore can be installed and updated through [Obtainium](https://github.com/ImranR98/Obtainium) using the GitHub source — no F-Droid needed:
 
-[![Flathub](https://img.shields.io/flathub/v/com.oppzippy.OpenSCQ30)](https://flathub.org/apps/com.oppzippy.OpenSCQ30)
-[![IzzyOnDroid](https://img.shields.io/endpoint?url=https://apt.izzysoft.de/fdroid/api/v1/shield/com.oppzippy.openscq30)](https://apt.izzysoft.de/fdroid/index/apk/com.oppzippy.openscq30)
+1. In Obtainium, tap **Add App**.
+2. Choose **GitHub** as the source and paste `https://github.com/openscore-project/OpenSCore`.
+3. Obtainium will offer the latest release APK (arm64-v8a). Future releases update in place; the release APK is signed with a stable project key, so updates install cleanly.
 
-[![Packaging status](https://repology.org/badge/vertical-allrepos/openscq30.svg)](https://repology.org/project/openscq30/versions)
+## Supported devices
 
-## Mirrors
+OpenSCore inherits device support from [OpenSCQ30](https://github.com/Oppzippy/OpenSCQ30#supported-devices). That list includes dozens of Soundcore headphones, earbuds and speakers - for example the R50i / P20i / P25i (A3949), Space A40, Liberty 4 NC and Life Q30.
 
-Issues and pull requests are accepted on both GitHub and Codeberg, although CI and releases are only on github.
+## A hard fork of OpenSCQ30
 
-- GitHub: https://github.com/Oppzippy/OpenSCQ30
-- Codeberg: https://codeberg.org/Oppzippy/OpenSCQ30
+OpenSCore is a **hard fork** of [OpenSCQ30](https://github.com/Oppzippy/OpenSCQ30) by Kyle Scheuing and the OpenSCQ30 contributors.
 
-## Contributing
+We did not start from scratch. We are reusing OpenSCQ30's Rust protocol core, its device support, and its Android infrastructure, and we intend to keep pulling in their device support and protocol work as it lands upstream. The main thing we are changing is the presentation: OpenSCore aims to look and feel much more like the Soundcore app.
 
-### Code
+Huge thanks to everyone who reverse-engineered these devices and wrote the original implementation. If you find a protocol bug, it is very likely their work, not ours - and if you like the engine, go star their project.
 
-See [docs/development.md](docs/development.md)
+Upstream project: <https://github.com/Oppzippy/OpenSCQ30>
 
-### Translations
-
-[![Translation status](https://translate.codeberg.org/widget/openscq30/multi-auto.svg)](https://translate.codeberg.org/engage/openscq30/)
-
-## Demo
-
-### Desktop
-
-[desktop-demo.webm](https://github.com/user-attachments/assets/3df615f5-2e5d-44e8-9604-f5175c11ea5b)
-
-### Android
-
-[android-demo.webm](https://github.com/user-attachments/assets/bf48a9f3-db73-4f26-b1e7-edac5f3fba32)
+We also tip our hat to [Gadgetbridge](https://codeberg.org/Freeyourgadget/Gadgetbridge), which has been proving for years that vendor gadgets can be used without vendor apps.
 
 ## Building
 
-- Windows: [docs/build-windows.md](docs/build-windows.md)
-- MacOS: [docs/build-macos.md](docs/build-macos.md)
-- Linux: [docs/build-linux.md](docs/build-linux.md)
-- Android: [docs/build-android.md](docs/build-android.md)
+You need Rust, a JDK, the Android SDK and NDK, and `cargo-ndk`.
 
-## Running Tests
+```sh
+rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
+cargo install cargo-ndk
+```
 
-`just test` will run all unit and integration tests. To run tests for a specific package, use `just gui/ test` for example.
+Create `android/local.properties` with your SDK path, then:
+
+```sh
+cd android
+./gradlew assembleArm64-v8aDebug
+```
+
+The APK is written to `android/app/build/outputs/apk/arm64-v8a/debug/`.
+
+## License
+
+OpenSCore is licensed under the **GNU General Public License, version 3 or later**. See [LICENSE.txt](LICENSE.txt).
+
+Because OpenSCore is derived from OpenSCQ30, the code remains under the GPL and any distributed build must remain open source under the same terms. You cannot use this codebase to ship a closed-source app.
+
+The OpenSCore name, logo and original UI design are © 2026 the OpenSCore contributors. The Soundcore-inspired layout is our own interpretation, not a copy of Soundcore's assets. All device names and trademarks belong to their respective owners.
+
+## Legal
+
+- OpenSCore is an independent, community project. It is **not** an official Soundcore app and has no connection to Anker Innovations.
+- "Soundcore" and device names are trademarks used only to describe what the software interoperates with.
+- The app controls your earbuds over Bluetooth using the protocol implementation inherited from OpenSCQ30. It does not contain Soundcore's proprietary code or assets.
+- Changing settings and firmware state on your device is at your own risk.
+
+This project is not legal advice. If you plan to publish it commercially, talk to a lawyer - especially about trademarks and the GPL.

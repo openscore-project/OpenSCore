@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">OpenSCQ30</string>
+    <string name="app_name">OpenSCore</string>
     <string name="equalizer">이퀄라이저</string>
     <string name="hz">%1$d Hz</string>
     <string name="loading">불러오는 중</string>

@@ -1,5 +1,5 @@
 [bindings.kotlin]
-package_name = "com.oppzippy.openscq30.lib.bindings"
+package_name = "com.openscoreproject.openscore.lib.bindings"
 android = true
 kotlin_target_version = "2.4.10"
 
@@ -13,7 +13,7 @@ from_custom = "{}.toString()"
 type_name = "PairedDevice"
 imports = [
     "kotlinx.serialization.json.Json",
-    "com.oppzippy.openscq30.lib.wrapper.PairedDevice",
+    "com.openscoreproject.openscore.lib.wrapper.PairedDevice",
 ]
 into_custom = "Json.decodeFromString<PairedDevice>({})"
 from_custom = "Json.encodeToString({})"
@@ -22,7 +22,7 @@ from_custom = "Json.encodeToString({})"
 type_name = "ConnectionStatus"
 imports = [
     "kotlinx.serialization.json.Json",
-    "com.oppzippy.openscq30.lib.wrapper.ConnectionStatus",
+    "com.openscoreproject.openscore.lib.wrapper.ConnectionStatus",
 ]
 into_custom = "Json.decodeFromString<ConnectionStatus>({})"
 from_custom = "Json.encodeToString({})"
@@ -31,7 +31,7 @@ from_custom = "Json.encodeToString({})"
 type_name = "ConnectionDescriptor"
 imports = [
     "kotlinx.serialization.json.Json",
-    "com.oppzippy.openscq30.lib.wrapper.ConnectionDescriptor",
+    "com.openscoreproject.openscore.lib.wrapper.ConnectionDescriptor",
 ]
 into_custom = "Json.decodeFromString<ConnectionDescriptor>({})"
 from_custom = "Json.encodeToString({})"
@@ -40,7 +40,7 @@ from_custom = "Json.encodeToString({})"
 type_name = "DeviceDescriptor"
 imports = [
     "kotlinx.serialization.json.Json",
-    "com.oppzippy.openscq30.lib.wrapper.DeviceDescriptor",
+    "com.openscoreproject.openscore.lib.wrapper.DeviceDescriptor",
 ]
 into_custom = "Json.decodeFromString<DeviceDescriptor>({})"
 from_custom = "Json.encodeToString({})"
@@ -49,7 +49,7 @@ from_custom = "Json.encodeToString({})"
 type_name = "Setting"
 imports = [
     "kotlinx.serialization.json.Json",
-    "com.oppzippy.openscq30.lib.wrapper.Setting",
+    "com.openscoreproject.openscore.lib.wrapper.Setting",
 ]
 into_custom = "Json.decodeFromString<Setting>({})"
 from_custom = "Json.encodeToString({})"
@@ -58,7 +58,7 @@ from_custom = "Json.encodeToString({})"
 type_name = "Value"
 imports = [
     "kotlinx.serialization.json.Json",
-    "com.oppzippy.openscq30.lib.wrapper.Value",
+    "com.openscoreproject.openscore.lib.wrapper.Value",
 ]
 into_custom = "Json.decodeFromString<Value>({})"
 from_custom = "Json.encodeToString({})"
@@ -67,7 +67,7 @@ from_custom = "Json.encodeToString({})"
 type_name = "QuickPreset"
 imports = [
     "kotlinx.serialization.json.Json",
-    "com.oppzippy.openscq30.lib.wrapper.QuickPreset",
+    "com.openscoreproject.openscore.lib.wrapper.QuickPreset",
 ]
 into_custom = "Json.decodeFromString<QuickPreset>({})"
 from_custom = "Json.encodeToString({})"

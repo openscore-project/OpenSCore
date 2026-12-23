@@ -1,0 +1,17 @@
+<resources>
+    <string name="onboarding_tagline">Open-source control for your Soundcore earbuds.</string>
+    <string name="onboarding_paired_devices">Paired Soundcore devices</string>
+    <string name="onboarding_no_devices">No paired Soundcore device found. Pair your earbuds in Bluetooth settings first.</string>
+    <string name="onboarding_get_started">Get Started</string>
+    <string name="onboarding_skip">Skip for now</string>
+    <string name="onboarding_paired">Paired</string>
+    <string name="your_devices">Your devices</string>
+    <string name="your_devices_subtitle">Select your earbuds to manage them</string>
+    <string name="no_devices_yet">No devices yet</string>
+    <string name="pair_devices_hint">Pair your Soundcore earbuds in Bluetooth settings, then add them here.</string>
+    <string name="add_device">Add Device</string>
+    <string name="long_press_to_unpair">Long-press a device to unpair it</string>
+    <string name="detected_as">Set up as %1$s</string>
+    <string name="tap_to_setup">Tap to set up</string>
+    <string name="openscore_info">&lt;p&gt;&lt;b&gt;OpenSCore&lt;/b&gt; is a hard fork of OpenSCQ30.&lt;/p&gt;&lt;p&gt;Copyright (C) 2026 Binit Rupakheti&lt;/p&gt;&lt;p&gt;&lt;a href=https://github.com/openscore-project/OpenSCore&gt;https://github.com/openscore-project/OpenSCore&lt;/a&gt;&lt;/p&gt;</string>
+</resources>

@@ -23,7 +23,7 @@
 # Some of the methods are native, and others are called by native code. We can do 'native <method>'
 # to match native methods, but there's no easy way to do the same for java methods called from
 # native code. Just keep everything native related instead.
--keep class com.oppzippy.openscq30.lib.bindings.** { *; }
+-keep class com.openscoreproject.openscore.lib.bindings.** { *; }
 
 # Recommended rules from https://github.com/java-native-access/jna/blob/master/www/FrequentlyAskedQuestions.md#jna-on-android
 -dontwarn java.awt.*
@@ -31,6 +31,6 @@
 -keep class * extends com.sun.jna.* { *; }
 -keepclassmembers class * extends com.sun.jna.* { public *; }
 
--keepclassmembers class com.oppzippy.openscq30.features.preferences.Preferences {
+-keepclassmembers class com.openscoreproject.openscore.features.preferences.Preferences {
     private android.content.SharedPreferences$OnSharedPreferenceChangeListener onChangeListener;
 }
