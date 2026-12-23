@@ -17,6 +17,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -46,11 +51,12 @@ fun SoundcoreHomeScreen(
     val chargingLeft = settings.informationBool("isChargingLeft")
     val chargingRight = settings.informationBool("isChargingRight")
 
-    val equalizer = settings.setting("presetEqualizerProfile")
-        ?: settings.setting("customEqualizerProfile")
-    val gamingMode = settings.setting("gamingMode") as? Setting.ToggleSetting
-    val touchTone = settings.setting("touchTone") as? Setting.ToggleSetting
-    val dualConnections = settings.setting("dualConnections") as? Setting.ToggleSetting
+    val equalizer = rememberLastNonNull(
+        settings.setting("presetEqualizerProfile") ?: settings.setting("customEqualizerProfile"),
+    )
+    val gamingMode = rememberLastNonNull(settings.setting("gamingMode") as? Setting.ToggleSetting)
+    val touchTone = rememberLastNonNull(settings.setting("touchTone") as? Setting.ToggleSetting)
+    val dualConnections = rememberLastNonNull(settings.setting("dualConnections") as? Setting.ToggleSetting)
     val findDevice = settings.setting("findDevice")
 
     LazyColumn(
@@ -205,6 +211,20 @@ private fun DeviceHero(
 
 private fun List<Pair<String, Setting>>.setting(id: String): Setting? =
     firstOrNull { it.first == id }?.second
+
+/**
+ * Keeps the last non-null value while the device temporarily stops reporting a setting
+ * (for example when a single earbud is placed in the case), avoiding cards that
+ * disappear and reappear.
+ */
+@Composable
+private fun <T : Any> rememberLastNonNull(value: T?): T? {
+    var last by remember { mutableStateOf<T?>(null) }
+    if (value != null) {
+        SideEffect { last = value }
+    }
+    return value ?: last
+}
 
 private fun List<Pair<String, Setting>>.informationBool(id: String): Boolean =
     (setting(id) as? Setting.InformationSetting)?.value == "true"
