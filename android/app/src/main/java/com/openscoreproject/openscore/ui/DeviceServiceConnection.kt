@@ -53,4 +53,12 @@ class DeviceServiceConnection : ServiceConnection {
         this.service = null
         connectionStatusFlow.value = ConnectionStatus.Disconnected
     }
+
+    /** Called after the client explicitly unbinds; no callback is delivered in that case. */
+    fun onUnbound() {
+        serviceConnectionScope?.cancel()
+        serviceConnectionScope = null
+        service = null
+        connectionStatusFlow.value = ConnectionStatus.Disconnected
+    }
 }

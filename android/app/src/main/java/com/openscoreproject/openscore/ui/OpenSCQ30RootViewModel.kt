@@ -52,6 +52,7 @@ class OpenSCQ30RootViewModel @Inject constructor(
     val toastHandler: ToastHandler = ToastHandler(),
 ) : AndroidViewModel(application) {
     private val deviceServiceConnection = DeviceServiceConnection()
+    private var isDeviceServiceBound = false
     val connectionStatusFlow = deviceServiceConnection.connectionStatusFlow.asStateFlow()
 
     var deviceSettingsManager = MutableStateFlow<DeviceSettingsManager?>(null)
@@ -98,8 +99,11 @@ class OpenSCQ30RootViewModel @Inject constructor(
     }
 
     private fun bindDeviceService() {
+        if (isDeviceServiceBound) {
+            return
+        }
         try {
-            application.bindService(
+            isDeviceServiceBound = application.bindService(
                 intentFactory(application, DeviceService::class.java),
                 deviceServiceConnection,
                 0,
@@ -116,6 +120,13 @@ class OpenSCQ30RootViewModel @Inject constructor(
 
     fun stopDeviceService() {
         application.stopService(intentFactory(application, DeviceService::class.java))
+        if (isDeviceServiceBound) {
+            // A bound service is not destroyed by stopService alone, so unbind as well;
+            // otherwise the connection (and the settings UI) stays alive.
+            application.unbindService(deviceServiceConnection)
+            isDeviceServiceBound = false
+        }
+        deviceServiceConnection.onUnbound()
     }
 }
 

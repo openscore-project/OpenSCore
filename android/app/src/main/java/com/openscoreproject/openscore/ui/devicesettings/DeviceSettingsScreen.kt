@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -138,19 +139,17 @@ private fun DeviceSettingsNavigationScreen(
     listedScreens.add(Screen.StatusNotification.screenInfo)
     listedScreens.add(Screen.MigrateLegacyEqualizerProfiles.screenInfo)
 
-    // compose navigation does not allow us to use polymorphism with routes, so instead a mapping of
-    // class path to route name is kept
-    val routeNames = listedScreens.associate {
-        Pair(it.baseRoute::class.qualifiedName!!, it.name.translated())
-    }
-
     val navController = rememberNavController()
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
-    val isHome = currentBackStackEntry?.destination?.route == Screen.Home::class.qualifiedName
-    // System back pops internal destinations first; the root handler (disconnect) only
-    // applies at Home, matching the top-bar back arrow behaviour.
-    BackHandler(enabled = !isHome) {
-        navController.popBackStack()
+    // previousBackStackEntry is null while Home (the start destination) is showing. This
+    // avoids depending on the exact route string representation used by Navigation.
+    val isHome = navController.previousBackStackEntry == null
+    // System back pops internal destinations first and leaves the device at Home,
+    // matching the top-bar back arrow behaviour.
+    BackHandler {
+        if (!navController.popBackStack()) {
+            onBack()
+        }
     }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -166,8 +165,16 @@ private fun DeviceSettingsNavigationScreen(
                     if (!isHome) {
                         val backStackEntry = currentBackStackEntry
                         if (backStackEntry != null) {
-                            val routeName =
-                                backStackEntry.destination.route?.let { routeNames[it] }
+                            val destination = backStackEntry.destination
+                            val routeName = when {
+                                destination.hasRoute<Screen.QuickPresets>() ->
+                                    stringResource(R.string.quick_presets)
+                                destination.hasRoute<Screen.StatusNotification>() ->
+                                    stringResource(R.string.status_notification)
+                                destination.hasRoute<Screen.MigrateLegacyEqualizerProfiles>() ->
+                                    stringResource(R.string.migrate_legacy_equalizer_profiles)
+                                else -> null
+                            }
                             val settingsCategoryId = try {
                                 backStackEntry.toRoute<Screen.SettingsCategory>().categoryId
                             } catch (_: Exception) {
