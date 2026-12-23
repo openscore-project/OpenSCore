@@ -331,8 +331,8 @@ fun SoundcoreSegmentedControl(
 fun ConnectingScreen(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "connecting")
     val glowAlpha by transition.animateFloat(
-        initialValue = 0.10f,
-        targetValue = 0.26f,
+        initialValue = 0.16f,
+        targetValue = 0.28f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 1100, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
@@ -350,12 +350,20 @@ fun ConnectingScreen(modifier: Modifier = Modifier) {
     )
     val dots = ".".repeat((dotPhase.toInt() % 3) + 1)
 
+    // Geometry intentionally mirrors the home hero (top bar offset, 230dp hero box,
+    // 160dp art) so the swap to the device home does not jump.
     Column(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .padding(top = 72.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(230.dp),
+            contentAlignment = Alignment.Center,
+        ) {
             Box(
                 Modifier
                     .size(210.dp)
@@ -369,12 +377,12 @@ fun ConnectingScreen(modifier: Modifier = Modifier) {
                         shape = CircleShape,
                     ),
             )
-            EarbudsArt(Modifier.size(150.dp))
+            EarbudsArt(Modifier.size(160.dp))
         }
         Spacer(Modifier.height(20.dp))
         Text(
             text = stringResource(R.string.connecting) + dots,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

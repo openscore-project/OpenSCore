@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -78,7 +79,15 @@ fun OpenSCQ30Root(viewModel: OpenSCQ30RootViewModel = hiltViewModel()) {
                 ) { animationIsConnected ->
                     if (animationIsConnected) {
                         val deviceSettings = viewModel.deviceSettingsManager.collectAsState().value
-                        if (deviceSettings != null) {
+                        AnimatedContent(
+                            targetState = deviceSettings != null,
+                            transitionSpec = {
+                                fadeIn(animationSpec = tween(260)) togetherWith
+                                    fadeOut(animationSpec = tween(260))
+                            },
+                            label = "Connecting to settings fade",
+                        ) { settingsReady ->
+                            if (settingsReady && deviceSettings != null) {
                             DeviceSettingsScreen(
                                 connectionStatus = connectionStatus,
                                 onBack = { viewModel.stopDeviceService() },
@@ -105,8 +114,9 @@ fun OpenSCQ30Root(viewModel: OpenSCQ30RootViewModel = hiltViewModel()) {
                                 legacyEqualizerProfilesFlow = deviceSettings.legacyEqualizerProfilesFlow,
                                 onMigrateLegacyEqualizerProfile = { deviceSettings.migrateLegacyEqualizerProfile(it) },
                             )
-                        } else {
-                            ConnectingScreen()
+                            } else {
+                                ConnectingScreen()
+                            }
                         }
                     } else if (onboardingCompleted) {
                         DeviceSelectionScreen(
