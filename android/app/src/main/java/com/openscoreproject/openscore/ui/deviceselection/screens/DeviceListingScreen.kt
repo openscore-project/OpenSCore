@@ -1,5 +1,10 @@
 package com.openscoreproject.openscore.ui.deviceselection.screens
 
+import android.bluetooth.BluetoothManager
+import android.content.Context
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -35,6 +40,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +66,7 @@ import com.openscoreproject.openscore.ui.soundcore.ChevronRight
 import com.openscoreproject.openscore.ui.soundcore.SoundcoreCard
 import com.openscoreproject.openscore.ui.theme.OpenSCQ30Theme
 import com.openscoreproject.openscore.ui.utils.Loading
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -216,6 +224,41 @@ private fun DeviceList(
     onAddDeviceClick: () -> Unit = {},
 ) {
     var deviceToUnpair: PairedDevice? by remember { mutableStateOf(null) }
+    var offlineDevice: PairedDevice? by remember { mutableStateOf(null) }
+    val connectedAddresses = rememberConnectedAddresses()
+
+    fun isOnline(device: PairedDevice): Boolean =
+        device.isDemo || connectedAddresses.any { it.equals(device.macAddress, ignoreCase = true) }
+
+    offlineDevice?.let { device ->
+        AlertDialog(
+            onDismissRequest = { offlineDevice = null },
+            title = { Text(stringResource(R.string.device_offline_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.device_offline_message,
+                        translateDeviceModel(device.model),
+                    ),
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = { offlineDevice = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        offlineDevice = null
+                        onDeviceClick(device)
+                    },
+                ) {
+                    Text(stringResource(R.string.try_anyway))
+                }
+            },
+        )
+    }
 
     deviceToUnpair?.let { device ->
         AlertDialog(
@@ -267,9 +310,13 @@ private fun DeviceList(
             }
         }
         items(devices) { device ->
+            val online = isOnline(device)
             PairedDeviceCard(
                 device = device,
-                onClick = { onDeviceClick(device) },
+                isOnline = online,
+                onClick = {
+                    if (online) onDeviceClick(device) else offlineDevice = device
+                },
                 onLongClick = { deviceToUnpair = device },
             )
         }
@@ -318,6 +365,7 @@ private fun DeviceList(
 @Composable
 private fun PairedDeviceCard(
     device: PairedDevice,
+    isOnline: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
@@ -360,8 +408,82 @@ private fun PairedDeviceCard(
                     modifier = Modifier.padding(end = 12.dp),
                 )
             }
+            OnlinePill(isOnline)
+            Spacer(Modifier.width(10.dp))
             ChevronRight()
         }
+    }
+}
+
+@Composable
+private fun OnlinePill(isOnline: Boolean) {
+    val color = if (isOnline) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(color.copy(alpha = 0.12f))
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(color),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = stringResource(if (isOnline) R.string.device_online else R.string.device_offline),
+            style = MaterialTheme.typography.labelSmall,
+            color = color,
+        )
+    }
+}
+
+/**
+ * Polls Android's audio stack for currently connected Bluetooth audio outputs
+ * (A2DP/headset), so the device list can show Online/Offline instead of hanging
+ * on a connect attempt.
+ */
+@Composable
+private fun rememberConnectedAddresses(pollMillis: Long = 2000): Set<String> {
+    val context = LocalContext.current
+    var connected by remember { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            connected = try {
+                connectedBluetoothAudioAddresses(context)
+            } catch (_: Exception) {
+                emptySet()
+            }
+            delay(pollMillis)
+        }
+    }
+    return connected
+}
+
+private fun connectedBluetoothAudioAddresses(context: Context): Set<String> {
+    val audioManager = context.getSystemService(AudioManager::class.java) ?: return emptySet()
+    val outputs = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        .filter {
+            it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+        }
+    if (outputs.isEmpty()) return emptySet()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        return outputs.map { it.address }.toSet()
+    }
+    // Older devices cannot report the address of an audio device; best effort:
+    // if any Bluetooth audio output exists, treat all bonded devices as online.
+    val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return emptySet()
+    return try {
+        adapter.bondedDevices.map { it.address }.toSet()
+    } catch (_: SecurityException) {
+        emptySet()
     }
 }
 
