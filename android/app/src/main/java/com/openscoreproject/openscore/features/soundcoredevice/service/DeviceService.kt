@@ -100,6 +100,7 @@ class DeviceService : LifecycleService() {
         MutableStateFlow(ConnectionStatus.AwaitingConnection)
 
     private var connectJob: Job? = null
+    private var connectGeneration = 0
     private var connectedMacAddress: String? = null
 
     private var quickPresetNames = connectionStatusFlow.flatMapLatest { connectionStatus ->
@@ -226,16 +227,17 @@ class DeviceService : LifecycleService() {
             val alreadyConnected =
                 currentStatus is ConnectionStatus.Connected &&
                     connectedMacAddress.equals(macAddress, ignoreCase = true)
-            val alreadyConnecting =
-                currentStatus is ConnectionStatus.Connecting &&
-                    currentStatus.macAddress.equals(macAddress, ignoreCase = true)
             // Duplicate start intents (double tap, auto connect, redelivery) would otherwise
             // open a second RFCOMM connection, which fails and tears down the working one.
-            if (!alreadyConnected && !alreadyConnecting && connectJob?.isActive != true) {
+            if (!alreadyConnected) {
+                // A previous attempt may be stuck in a socket connect that never returns.
+                // Abandon it; the generation check keeps it from overwriting this attempt.
+                connectJob?.cancel()
                 connectionStatusFlow.update {
                     if (it is ConnectionStatus.Connected) it else ConnectionStatus.Connecting(macAddress)
                 }
-                connectJob = lifecycleScope.launch { connectWithRetries(macAddress) }
+                val generation = ++connectGeneration
+                connectJob = lifecycleScope.launch { connectWithRetries(macAddress, generation) }
             }
         }
         // when we are connected to a device that becomes disconnected, update our connection status to disconnected
@@ -284,15 +286,30 @@ class DeviceService : LifecycleService() {
     /**
      * Connects to the device, retrying briefly so that a reconnect right after a disconnect
      * does not fail while the previous RFCOMM socket is still being released.
+     *
+     * [generation] identifies this attempt: if a newer connect request or a disconnect has
+     * happened since it was started, this attempt is stale and must not change the state.
      */
-    private suspend fun connectWithRetries(macAddress: String) {
+    private suspend fun connectWithRetries(macAddress: String, generation: Int) {
         val maxAttempts = 3
         for (attempt in 1..maxAttempts) {
+            if (generation != connectGeneration) {
+                return
+            }
             try {
                 val device = session.connectWithBackends(
                     connectionBackends(applicationContext, lifecycleScope),
                     macAddress,
                 )
+                if (generation != connectGeneration) {
+                    // A newer request or a disconnect won the race; drop this connection.
+                    try {
+                        device.close()
+                    } catch (ex: Exception) {
+                        Log.w(TAG, "failed to close stale connection", ex)
+                    }
+                    return
+                }
                 val deviceName = try {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                         ContextCompat.checkSelfPermission(
@@ -317,6 +334,9 @@ class DeviceService : LifecycleService() {
                 )
                 return
             } catch (ex: OpenScq30Exception) {
+                if (generation != connectGeneration) {
+                    return
+                }
                 Log.w(TAG, "error connecting to device (attempt $attempt/$maxAttempts)", ex)
                 if (attempt < maxAttempts) {
                     delay(1000)
@@ -328,9 +348,31 @@ class DeviceService : LifecycleService() {
         }
     }
 
+    /**
+     * Closes the connection to the device and stops the service. Unlike stopping or unbinding
+     * the service, this releases the RFCOMM socket immediately, so a following connection
+     * attempt is not refused by the earbuds.
+     */
+    fun disconnect() {
+        Log.i(TAG, "disconnect requested")
+        connectGeneration++
+        connectJob?.cancel()
+        connectJob = null
+        val status = connectionStatusFlow.value
+        if (status is ConnectionStatus.Connected) {
+            status.deviceManager.close()
+        }
+        connectedMacAddress = null
+        connectionStatusFlow.value = ConnectionStatus.Disconnected
+        stopSelf()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         Log.i(TAG, "stopping service")
+        connectGeneration++
+        connectJob?.cancel()
+        connectJob = null
         unregisterReceiver(broadcastReceiver)
         cancelNotification()
         connectedMacAddress = null
