@@ -11,6 +11,16 @@ OpenSCore is a free, open-source Android app for controlling Soundcore earbuds a
 - Per-earbud tap control configuration
 - Works with the same devices as the upstream project
 
+## Screenshots
+
+| Onboarding | Devices | Device home |
+| --- | --- | --- |
+| <img src="screenshots/android/01-onboarding.png" width="220"> | <img src="screenshots/android/02-devices.png" width="220"> | <img src="screenshots/android/03-home.png" width="220"> |
+
+| Equalizer | Controls | Action picker |
+| --- | --- | --- |
+| <img src="screenshots/android/04-equalizer.png" width="220"> | <img src="screenshots/android/05-controls.png" width="220"> | <img src="screenshots/android/06-action-picker.png" width="220"> |
+
 ## Install
 
 Download the APK from the [latest GitHub release](https://github.com/openscore-project/OpenSCore/releases/latest) (arm64-v8a) and install it directly.
