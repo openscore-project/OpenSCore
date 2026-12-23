@@ -115,7 +115,7 @@ fun OpenSCQ30Root(viewModel: OpenSCQ30RootViewModel = hiltViewModel()) {
                                 onMigrateLegacyEqualizerProfile = { deviceSettings.migrateLegacyEqualizerProfile(it) },
                             )
                             } else {
-                                ConnectingScreen()
+                                ConnectingScreen(onBack = { viewModel.stopDeviceService() })
                             }
                         }
                     } else if (onboardingCompleted) {

@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -328,7 +329,7 @@ fun SoundcoreSegmentedControl(
 }
 
 @Composable
-fun ConnectingScreen(modifier: Modifier = Modifier) {
+fun ConnectingScreen(onBack: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "connecting")
     val glowAlpha by transition.animateFloat(
         initialValue = 0.16f,
@@ -352,12 +353,33 @@ fun ConnectingScreen(modifier: Modifier = Modifier) {
 
     // Geometry intentionally mirrors the home hero (top bar offset, 230dp hero box,
     // 160dp art) so the swap to the device home does not jump.
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(top = 72.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    Column(modifier = modifier.fillMaxSize()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = { onBack?.invoke() }, enabled = onBack != null) {
+                Icon(
+                    painter = painterResource(R.drawable.arrow_back_24px),
+                    contentDescription = stringResource(R.string.back),
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = {}, enabled = false) {
+                Icon(painterResource(R.drawable.headphones_24px), contentDescription = null)
+            }
+            IconButton(onClick = {}, enabled = false) {
+                Icon(painterResource(R.drawable.settings_24px), contentDescription = null)
+            }
+        }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
         Box(
             Modifier
                 .fillMaxWidth()
@@ -385,5 +407,6 @@ fun ConnectingScreen(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        }
     }
 }

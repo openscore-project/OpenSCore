@@ -1,5 +1,6 @@
 package com.openscoreproject.openscore.ui.devicesettings
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -90,9 +91,9 @@ fun DeviceSettingsScreen(
             )
         }
 
-        ConnectionStatus.AwaitingConnection -> ConnectingScreen()
+        ConnectionStatus.AwaitingConnection -> ConnectingScreen(onBack = onBack)
 
-        is ConnectionStatus.Connecting -> ConnectingScreen()
+        is ConnectionStatus.Connecting -> ConnectingScreen(onBack = onBack)
 
         ConnectionStatus.Disconnected -> Disconnected()
     }
@@ -137,6 +138,11 @@ private fun DeviceSettingsNavigationScreen(
     val navController = rememberNavController()
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
     val isHome = currentBackStackEntry?.destination?.route == Screen.Home::class.qualifiedName
+    // System back pops internal destinations first; the root handler (disconnect) only
+    // applies at Home, matching the top-bar back arrow behaviour.
+    BackHandler(enabled = !isHome) {
+        navController.popBackStack()
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
