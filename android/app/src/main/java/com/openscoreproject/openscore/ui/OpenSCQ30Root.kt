@@ -32,7 +32,7 @@ import com.openscoreproject.openscore.ui.devicesettings.DeviceSettingsScreen
 import com.openscoreproject.openscore.ui.onboarding.OnboardingScreen
 import com.openscoreproject.openscore.ui.onboarding.OnboardingState
 import com.openscoreproject.openscore.ui.theme.OpenSCQ30Theme
-import com.openscoreproject.openscore.ui.utils.Loading
+import com.openscoreproject.openscore.ui.soundcore.ConnectingScreen
 
 @Composable
 fun OpenSCQ30Root(viewModel: OpenSCQ30RootViewModel = hiltViewModel()) {
@@ -106,7 +106,7 @@ fun OpenSCQ30Root(viewModel: OpenSCQ30RootViewModel = hiltViewModel()) {
                                 onMigrateLegacyEqualizerProfile = { deviceSettings.migrateLegacyEqualizerProfile(it) },
                             )
                         } else {
-                            Loading()
+                            ConnectingScreen()
                         }
                     } else if (onboardingCompleted) {
                         DeviceSelectionScreen(

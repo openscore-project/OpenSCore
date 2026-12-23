@@ -42,7 +42,7 @@ import com.openscoreproject.openscore.ui.devicesettings.screens.SettingCategoryS
 import com.openscoreproject.openscore.ui.devicesettings.screens.StatusNotificationScreen
 import com.openscoreproject.openscore.ui.soundcore.SoundcoreControlsScreen
 import com.openscoreproject.openscore.ui.soundcore.SoundcoreHomeScreen
-import com.openscoreproject.openscore.ui.utils.Loading
+import com.openscoreproject.openscore.ui.soundcore.ConnectingScreen
 import kotlinx.coroutines.flow.Flow
 
 @Composable
@@ -90,9 +90,9 @@ fun DeviceSettingsScreen(
             )
         }
 
-        ConnectionStatus.AwaitingConnection -> Loading()
+        ConnectionStatus.AwaitingConnection -> ConnectingScreen()
 
-        is ConnectionStatus.Connecting -> Loading()
+        is ConnectionStatus.Connecting -> ConnectingScreen()
 
         ConnectionStatus.Disconnected -> Disconnected()
     }
