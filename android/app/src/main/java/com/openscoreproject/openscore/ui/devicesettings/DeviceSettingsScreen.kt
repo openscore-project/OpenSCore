@@ -15,12 +15,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -29,6 +33,7 @@ import androidx.navigation.toRoute
 import com.openscoreproject.openscore.R
 import com.openscoreproject.openscore.features.equalizer.storage.LegacyEqualizerProfile
 import com.openscoreproject.openscore.features.soundcoredevice.service.ConnectionStatus
+import com.openscoreproject.openscore.lib.bindings.OpenScq30Device
 import com.openscoreproject.openscore.lib.bindings.translateCategoryId
 import com.openscoreproject.openscore.lib.bindings.translateDeviceModel
 import com.openscoreproject.openscore.lib.wrapper.QuickPreset
@@ -44,7 +49,9 @@ import com.openscoreproject.openscore.ui.devicesettings.screens.StatusNotificati
 import com.openscoreproject.openscore.ui.soundcore.SoundcoreControlsScreen
 import com.openscoreproject.openscore.ui.soundcore.SoundcoreHomeScreen
 import com.openscoreproject.openscore.ui.soundcore.ConnectingScreen
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.isActive
 
 @Composable
 fun DeviceSettingsScreen(
@@ -122,6 +129,8 @@ private fun DeviceSettingsNavigationScreen(
     onMigrateLegacyEqualizerProfile: (LegacyEqualizerProfile) -> Unit,
 ) {
     val categoryIds by categoryIdsFlow.collectAsState(emptyList())
+
+    RefreshDeviceStateWhileResumed(connectionStatus.deviceManager.device)
 
     val listedScreens: MutableList<ScreenInfo> =
         categoryIds.map { Screen.SettingsCategory(it).screenInfo() }.toMutableList()
@@ -343,6 +352,28 @@ private fun DeviceSettingsNavigationScreen(
                     legacyEqualizerProfiles = legacyEqualizerProfiles,
                     onMigrateLegacyEqualizerProfile = onMigrateLegacyEqualizerProfile,
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Polls the device for a fresh state while the UI is in the foreground (RESUMED). The earbuds
+ * do not always push a state update when a single bud is inserted into the case, so this keeps
+ * per-bud battery/TWS status accurate. It stops as soon as the app is backgrounded.
+ */
+@Composable
+private fun RefreshDeviceStateWhileResumed(device: OpenScq30Device, pollMillis: Long = 2000) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner, device) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (isActive) {
+                delay(pollMillis)
+                try {
+                    device.refreshState()
+                } catch (ex: Exception) {
+                    android.util.Log.w("DeviceSettingsScreen", "failed to refresh state", ex)
+                }
             }
         }
     }

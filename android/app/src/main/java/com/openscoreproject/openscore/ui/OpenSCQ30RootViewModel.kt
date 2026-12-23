@@ -38,8 +38,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -143,18 +141,6 @@ class DeviceSettingsManager(
 
     init {
         coroutineScope.launch { refreshQuickPresets() }
-        // The earbuds do not always push a state update when a single bud is inserted into
-        // the case, so poll for a fresh state while connected to keep battery/TWS in sync.
-        coroutineScope.launch {
-            while (isActive) {
-                delay(5000)
-                try {
-                    device.refreshState()
-                } catch (ex: Exception) {
-                    Log.w(TAG, "failed to refresh state", ex)
-                }
-            }
-        }
     }
 
     override fun close() {
