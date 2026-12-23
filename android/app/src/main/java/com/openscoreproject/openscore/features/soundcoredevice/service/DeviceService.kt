@@ -35,7 +35,9 @@ import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,6 +47,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -95,6 +98,9 @@ class DeviceService : LifecycleService() {
 
     val connectionStatusFlow: MutableStateFlow<ConnectionStatus> =
         MutableStateFlow(ConnectionStatus.AwaitingConnection)
+
+    private var connectJob: Job? = null
+    private var connectedMacAddress: String? = null
 
     private var quickPresetNames = connectionStatusFlow.flatMapLatest { connectionStatus ->
         if (connectionStatus is ConnectionStatus.Connected) {
@@ -216,43 +222,21 @@ class DeviceService : LifecycleService() {
         startForeground(NOTIFICATION_ID, notification)
 
         intent?.getStringExtra(INTENT_EXTRA_MAC_ADDRESS)?.let { macAddress ->
-            lifecycleScope.launch {
-                try {
-                    val device = session.connectWithBackends(
-                        connectionBackends(applicationContext, lifecycleScope),
-                        macAddress,
-                    )
-                    val deviceName = try {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                            ContextCompat.checkSelfPermission(
-                                this@DeviceService,
-                                Manifest.permission.BLUETOOTH_CONNECT,
-                            ) != PackageManager.PERMISSION_GRANTED
-                        ) {
-                            null
-                        } else {
-                            getSystemService(BluetoothManager::class.java)
-                                ?.adapter
-                                ?.getRemoteDevice(macAddress)
-                                ?.name
-                        }
-                    } catch (ex: Exception) {
-                        Log.w(TAG, "could not read bluetooth device name", ex)
-                        null
-                    }
-                    connectionStatusFlow.value = ConnectionStatus.Connected(
-                        DeviceConnectionManager(device, deviceName),
-                    )
-                } catch (ex: OpenScq30Exception) {
-                    Log.w(TAG, "error connecting to device", ex)
-                    Toast.makeText(applicationContext, R.string.error_connecting, Toast.LENGTH_SHORT).show()
-                    connectionStatusFlow.value = ConnectionStatus.Disconnected
+            val currentStatus = connectionStatusFlow.value
+            val alreadyConnected =
+                currentStatus is ConnectionStatus.Connected &&
+                    connectedMacAddress.equals(macAddress, ignoreCase = true)
+            val alreadyConnecting =
+                currentStatus is ConnectionStatus.Connecting &&
+                    currentStatus.macAddress.equals(macAddress, ignoreCase = true)
+            // Duplicate start intents (double tap, auto connect, redelivery) would otherwise
+            // open a second RFCOMM connection, which fails and tears down the working one.
+            if (!alreadyConnected && !alreadyConnecting && connectJob?.isActive != true) {
+                connectionStatusFlow.update {
+                    if (it is ConnectionStatus.Connected) it else ConnectionStatus.Connecting(macAddress)
                 }
+                connectJob = lifecycleScope.launch { connectWithRetries(macAddress) }
             }
-            connectionStatusFlow.compareAndSet(
-                ConnectionStatus.AwaitingConnection,
-                ConnectionStatus.Connecting(macAddress),
-            )
         }
         // when we are connected to a device that becomes disconnected, update our connection status to disconnected
         lifecycleScope.launch {
@@ -297,11 +281,59 @@ class DeviceService : LifecycleService() {
         return START_REDELIVER_INTENT
     }
 
+    /**
+     * Connects to the device, retrying briefly so that a reconnect right after a disconnect
+     * does not fail while the previous RFCOMM socket is still being released.
+     */
+    private suspend fun connectWithRetries(macAddress: String) {
+        val maxAttempts = 3
+        for (attempt in 1..maxAttempts) {
+            try {
+                val device = session.connectWithBackends(
+                    connectionBackends(applicationContext, lifecycleScope),
+                    macAddress,
+                )
+                val deviceName = try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                        ContextCompat.checkSelfPermission(
+                            this,
+                            Manifest.permission.BLUETOOTH_CONNECT,
+                        ) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        null
+                    } else {
+                        getSystemService(BluetoothManager::class.java)
+                            ?.adapter
+                            ?.getRemoteDevice(macAddress)
+                            ?.name
+                    }
+                } catch (ex: Exception) {
+                    Log.w(TAG, "could not read bluetooth device name", ex)
+                    null
+                }
+                connectedMacAddress = macAddress
+                connectionStatusFlow.value = ConnectionStatus.Connected(
+                    DeviceConnectionManager(device, deviceName),
+                )
+                return
+            } catch (ex: OpenScq30Exception) {
+                Log.w(TAG, "error connecting to device (attempt $attempt/$maxAttempts)", ex)
+                if (attempt < maxAttempts) {
+                    delay(1000)
+                } else if (connectionStatusFlow.value !is ConnectionStatus.Connected) {
+                    Toast.makeText(applicationContext, R.string.error_connecting, Toast.LENGTH_SHORT).show()
+                    connectionStatusFlow.value = ConnectionStatus.Disconnected
+                }
+            }
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         Log.i(TAG, "stopping service")
         unregisterReceiver(broadcastReceiver)
         cancelNotification()
+        connectedMacAddress = null
         connectionStatusFlow.value.let {
             if (it is ConnectionStatus.Connected) {
                 connectionStatusFlow.value = ConnectionStatus.Disconnected
