@@ -790,6 +790,12 @@ where
         change_receiver
     }
 
+    async fn refresh_state(&self) -> device::Result<()> {
+        self.packet_io_controller
+            .send_without_response(&RequestState.to_packet())
+            .await
+    }
+
     async fn set_setting_values(
         &self,
         setting_values: Vec<(SettingId, Value)>,

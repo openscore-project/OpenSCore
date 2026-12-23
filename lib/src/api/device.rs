@@ -123,6 +123,10 @@ pub trait OpenSCQ30Device {
     /// This returns a `tokio::sync::watch::Receiver` that will fire changed whenever any setting changes.
     fn watch_for_changes(&self) -> watch::Receiver<()>;
 
+    /// Asks the device to send a fresh state update. The state is updated asynchronously,
+    /// `watch_for_changes` will fire once the device replies.
+    async fn refresh_state(&self) -> Result<()>;
+
     /// Sets many setting values in one go. This can enable optimizations unavailable when setting them individually.
     ///
     /// For example, if the device has a command that makes multiple changes at once, that command can be sent only a

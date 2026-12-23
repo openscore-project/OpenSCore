@@ -126,6 +126,10 @@ impl OpenSCQ30Device for SoundcoreDevelopmentDevice {
         }
     }
 
+    async fn refresh_state(&self) -> device::Result<()> {
+        Ok(())
+    }
+
     fn watch_for_changes(&self) -> watch::Receiver<()> {
         self.changes_signal.subscribe()
     }

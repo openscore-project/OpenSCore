@@ -105,6 +105,10 @@ impl OpenSCQ30Device {
         self.inner.setting(&setting_id.0).map(serializable::Setting)
     }
 
+    pub async fn refresh_state(&self) -> Result<(), crate::OpenSCQ30Error> {
+        self.inner.refresh_state().await.map_err(Into::into)
+    }
+
     pub async fn set_setting_values(
         &self,
         setting_values: Vec<SettingIdValuePair>,
