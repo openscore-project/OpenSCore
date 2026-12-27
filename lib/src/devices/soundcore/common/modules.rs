@@ -1,8 +1,11 @@
-use std::sync::Arc;
+use std::sync::{
+    Arc,
+    atomic::{AtomicU64, Ordering},
+};
 
 use tokio::{
     select,
-    sync::{Semaphore, mpsc, watch},
+    sync::{Mutex, Semaphore, mpsc, watch},
     task::JoinHandle,
 };
 use tracing::{Instrument, debug_span, trace};
@@ -43,6 +46,12 @@ pub struct ModuleCollection<StateType> {
     pub setting_manager: SettingsManager<StateType>,
     pub packet_handlers: PacketManager<StateType>,
     pub state_modifiers: Vec<Box<dyn StateModifier<StateType> + Send + Sync>>,
+    /// Serializes setting changes so that two quick changes cannot interleave and leave the
+    /// state with the older value.
+    set_values_lock: Mutex<()>,
+    /// Incremented whenever a setting change starts, so that state updates requested before
+    /// the change can be recognized as stale and discarded.
+    set_values_generation: AtomicU64,
 }
 
 impl<T> Default for ModuleCollection<T> {
@@ -51,6 +60,8 @@ impl<T> Default for ModuleCollection<T> {
             setting_manager: Default::default(),
             packet_handlers: Default::default(),
             state_modifiers: Default::default(),
+            set_values_lock: Mutex::new(()),
+            set_values_generation: AtomicU64::new(0),
         }
     }
 }
@@ -64,6 +75,8 @@ where
         state_sender: &watch::Sender<StateType>,
         setting_values: impl IntoIterator<Item = (SettingId, Value)>,
     ) -> device::Result<()> {
+        let _guard = self.set_values_lock.lock().await;
+        self.set_values_generation.fetch_add(1, Ordering::SeqCst);
         let mut target_state = state_sender.borrow().clone();
         for (setting_id, value) in setting_values {
             self.setting_manager
@@ -76,6 +89,27 @@ where
             modifier.move_to_state(state_sender, &target_state).await?;
         }
         Ok(())
+    }
+
+    pub fn set_values_generation(&self) -> u64 {
+        self.set_values_generation.load(Ordering::SeqCst)
+    }
+
+    /// Applies a state update packet unless a setting change has started since [generation]
+    /// was read. In that case the packet may describe the state from before the change, so
+    /// applying it would revert the change on screen until the next update arrives.
+    pub async fn handle_state_update_if_current(
+        &self,
+        state_sender: &watch::Sender<StateType>,
+        generation: u64,
+        packet: &packet::Inbound,
+    ) -> device::Result<()> {
+        let _guard = self.set_values_lock.lock().await;
+        if self.set_values_generation.load(Ordering::SeqCst) != generation {
+            tracing::debug!("discarding state update superseded by a setting change");
+            return Ok(());
+        }
+        self.packet_handlers.handle(state_sender, packet).await
     }
 }
 

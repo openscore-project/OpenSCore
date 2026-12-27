@@ -26,8 +26,10 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,6 +55,7 @@ import com.openscoreproject.openscore.ui.devicesettings.composables.ReadOnlyEqua
 import com.openscoreproject.openscore.ui.utils.ModifiableSelect
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 private const val SETTING_ID_PRESET_EQUALIZER_PROFILE = "presetEqualizerProfile"
 private const val SETTING_ID_CUSTOM_EQUALIZER_PROFILE = "customEqualizerProfile"
@@ -84,7 +87,25 @@ object SoundcoreEqualizerScreen : CategoryOverride {
             settings.find {
                 it.first == SETTING_ID_PRESET_EQUALIZER_PROFILE
             }!!.second as Setting.PresetEqualizerProfileSelect
-        val selectedPresetIndex = presetEqualizerProfile.select.options.indexOf(presetEqualizerProfile.value)
+        val devicePreset = presetEqualizerProfile.value
+        // Show the tapped preset immediately and keep showing it until the earbuds report it
+        // back, so state updates requested before the change cannot make the selection flicker
+        // back to the previous preset.
+        var pendingPreset by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(devicePreset, pendingPreset) {
+            if (pendingPreset != null && devicePreset == pendingPreset) {
+                pendingPreset = null
+            }
+        }
+        LaunchedEffect(pendingPreset) {
+            val pending = pendingPreset ?: return@LaunchedEffect
+            delay(4000)
+            if (pendingPreset == pending) {
+                pendingPreset = null
+            }
+        }
+        val effectivePreset = pendingPreset ?: devicePreset
+        val selectedPresetIndex = presetEqualizerProfile.select.options.indexOf(effectivePreset)
             .let { if (it == -1) null else it }
         val customEqualizerProfile =
             settings.find {
@@ -93,7 +114,7 @@ object SoundcoreEqualizerScreen : CategoryOverride {
         val volumeAdjustments =
             settings.find { it.first == SETTING_ID_VOLUME_ADJUSTMENTS }!!.second as Setting.EqualizerSetting
 
-        val isPresetSelected = presetEqualizerProfile.value != null
+        val isPresetSelected = effectivePreset != null
 
         var selectedTabIndex by remember { mutableIntStateOf(if (isPresetSelected) 0 else 1) }
 
@@ -160,6 +181,7 @@ object SoundcoreEqualizerScreen : CategoryOverride {
                     equalizer = presetEqualizerProfile.equalizer,
                     onSelected = {
                         val selectedOption = presetEqualizerProfile.select.options[it]
+                        pendingPreset = selectedOption
                         setSettings(listOf(SETTING_ID_PRESET_EQUALIZER_PROFILE to selectedOption.toValue()))
                     },
                 )

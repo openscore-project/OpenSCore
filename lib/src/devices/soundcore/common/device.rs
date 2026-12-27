@@ -791,8 +791,13 @@ where
     }
 
     async fn refresh_state(&self) -> device::Result<()> {
-        self.packet_io_controller
-            .send_without_response(&RequestState.to_packet())
+        let generation = self.module_collection.set_values_generation();
+        let response = self
+            .packet_io_controller
+            .send_with_response(&RequestState.to_packet())
+            .await?;
+        self.module_collection
+            .handle_state_update_if_current(&self.state_sender, generation, &response)
             .await
     }
 
